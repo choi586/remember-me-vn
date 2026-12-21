@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>떠올려 줘, 나를 — 비주얼노벨</title>
+<meta name="description" content="사키야마 다미 소설집 『떠올려 줘, 나를』의 일곱 목소리를 따라가는 비주얼노벨">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" data-screen="title">
+
+  <!-- 그림과 효과 -->
+  <div id="stage" aria-hidden="true">
+    <div class="bg" id="bgA"></div>
+    <div class="bg" id="bgB"></div>
+    <canvas id="fx"></canvas>
+    <div id="tint"></div>
+    <div id="grain"></div>
+    <div id="flash"></div>
+  </div>
+
+  <!-- 첫 화면 -->
+  <section id="title" class="screen">
+    <div class="title-box">
+      <p class="kicker">사키야마 다미 소설집 · 손지연 옮김</p>
+      <h1>떠올려 줘,<br>나를</h1>
+      <p class="sub">오키나와 기지 거리의 일곱 목소리</p>
+      <div class="title-btns">
+        <button id="btnStart" class="btn primary">처음부터</button>
+        <button id="btnContinue" class="btn" hidden>이어서</button>
+        <button id="btnChapters" class="btn">목소리 고르기</button>
+      </div>
+      <p class="hint">소리가 납니다 · 화면을 눌러 넘깁니다</p>
+    </div>
+    <p class="credit" id="credit"></p>
+  </section>
+
+  <!-- 목소리 고르기 -->
+  <section id="chapters" class="screen" hidden>
+    <div class="panel">
+      <h2>일곱 목소리</h2>
+      <ol id="chapterList"></ol>
+      <button class="btn" data-act="toTitle">돌아가기</button>
+    </div>
+  </section>
+
+  <!-- 읽는 화면 -->
+  <section id="play" class="screen" hidden>
+    <header id="hud">
+      <button class="icon" id="btnMenu" aria-label="메뉴">☰</button>
+      <div id="chapName"></div>
+      <div id="prog"><i></i></div>
+      <button class="icon" id="btnLog" aria-label="지난 글">지난 글</button>
+      <button class="icon" id="btnAuto" aria-label="자동 넘김">자동</button>
+      <button class="icon" id="btnSound" aria-label="소리">소리</button>
+    </header>
+
+    <div id="voice" hidden></div>
+    <div id="card" hidden></div>
+
+    <div id="box">
+      <div id="who" hidden></div>
+      <div id="text"></div>
+      <div id="src" hidden></div>
+      <div id="next" aria-hidden="true">▾</div>
+    </div>
+
+    <div id="choice" hidden></div>
+    <div id="listen" hidden>
+      <p id="listenPrompt"></p>
+      <div id="listenLines"></div>
+      <button id="listenBtn" class="btn hold"><span>누른 채로 듣기</span><i></i></button>
+    </div>
+  </section>
+
+  <!-- 겹쳐 뜨는 창 -->
+  <div id="overlay" hidden>
+    <div class="panel" id="overlayPanel"></div>
+  </div>
+</div>
+
+<script src="story.js"></script>
+<script src="audio.js"></script>
+<script src="fx.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>
