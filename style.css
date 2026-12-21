@@ -306,3 +306,11 @@ html{-webkit-text-size-adjust:100%}
 #act .fog,#act .dark,#act .finder,#act .spot{position:absolute}
 #act .fog,#act .dark{z-index:1}
 #act.follow .actLines p.on:not(.now){display:none}
+
+/* 편 첫머리 안내, 장면 사이 한 줄 */
+#card.intro dl{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;text-align:left}
+#card.intro dt{font-family:var(--sans);font-size:calc(13px * var(--k,1));font-weight:700;color:var(--red);letter-spacing:.06em;white-space:nowrap;padding-top:.35em}
+#card.intro dd{font-size:calc(16.5px * var(--k,1));line-height:1.7;word-break:keep-all;margin:0}
+#card.bridge{background:none;box-shadow:none;border:0;text-align:center;color:var(--paper)}
+#card.bridge p{font-family:var(--sans);font-size:calc(15px * var(--k,1));letter-spacing:.1em;word-break:keep-all;text-shadow:0 0 12px #000,0 0 4px #000}
+#card.bridge p::before,#card.bridge p::after{content:"";display:block;width:36px;height:1px;background:var(--paper);opacity:.6;margin:12px auto}

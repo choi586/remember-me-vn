@@ -117,8 +117,14 @@
       if (!o.soft) effect('shake');
       log.push({ who: '', txt: x[1].replace(/\n/g, ' '), q: true });
       queueAuto(x[1].length + 20);
+    } else if (k === 'i' || k === 'b') {
+      mode = 'card'; box.classList.add('hide'); app.dataset.dim = '1';
+      cardEl.hidden = false; cardEl.className = k === 'i' ? 'intro' : 'bridge'; cardEl.style.animation = 'none'; void cardEl.offsetWidth; cardEl.style.animation = '';
+      cardEl.innerHTML = k === 'i' ? `<dl>${x[1].map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><small>눌러서 계속</small>` : `<p>${esc(x[1])}</p>`;
+      queueAuto(k === 'i' ? 160 : x[1].length + 20);
     } else if (k === 'n') {
       mode = 'card'; box.classList.add('hide'); app.dataset.dim = '1';
+      cardEl.className = '';
       cardEl.hidden = false; cardEl.style.animation = 'none'; void cardEl.offsetWidth; cardEl.style.animation = '';
       cardEl.innerHTML = `<h3>${esc(x[1])}</h3><p>${esc(x[2])}</p><small>눌러서 계속</small>`;
       queueAuto(x[2].length + 30);
