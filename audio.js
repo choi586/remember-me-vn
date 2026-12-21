@@ -3,23 +3,25 @@ const Sound = (() => {
   const DIR = 'audio/';
   // 분위기 → [음악, 음악 크기, 환경음, 환경음 크기]
   const MOODS = {
-    title:  ['m_sanshin', .55, 'a_sea', .25],
-    deep:   ['m_dark', .5, 'a_sea', .2],
+    title:  ['m_sanshin', .55, null, 0],
+    deep:   ['m_dark', .5, 'a_sea', 0.09],
     stage:  ['m_still', .5, null, 0],
     street: ['m_sanshin2', .5, null, 0],
-    dusk:   ['m_sanshin', .45, 'a_night', .3],
-    rain:   ['m_sad', .4, 'a_rain', .5],
-    forest: ['m_forest', .5, 'a_forest', .4],
-    sea:    ['m_sanshin2', .45, 'a_sea', .3],
-    wind:   ['m_still', .45, 'a_wind', .5],
-    feast:  ['m_feast', .55, 'a_night', .15],
-    dread:  ['m_dark', .65, 'a_wind', .2],
-    still:  ['m_still', .5, 'a_night', .12],
-    end:    ['m_sanshin', .6, 'a_sea', .3],
+    dusk:   ['m_sanshin', .45, 'a_night', 0.14],
+    rain:   ['m_sad', .4, 'a_rain', 0.23],
+    forest: ['m_forest', .5, 'a_forest', 0.18],
+    sea:    ['m_sanshin2', .45, null, 0],
+    wind:   ['m_still', .45, 'a_wind', 0.23],
+    feast:  ['m_feast', .55, null, 0],
+    dread:  ['m_dark', .65, null, 0],
+    still:  ['m_still', .5, null, 0],
+    end:    ['m_sanshin', .6, null, 0],
   };
   const SFX = { shutter: 's_shutter', drum: 's_taiko', crash: 's_crash', engine: 's_engine', splash: 's_splash',
     bell: 's_bell', pick: 's_sanshin', choice: 's_sanshin', thud: 's_thud', cry: 's_scream' };
 
+  // 아이폰은 소리 크기를 코드로 못 바꾼다. 그러면 환경음이 음악과 같은 크기로 겹치므로 환경음을 끈다.
+  const fixedVol = (() => { const t = new Audio(); t.volume = .3; return t.volume !== .3; })();
   let vol = 0.7, muted = false, started = false, moodName = '';
   const chan = { music: null, amb: null };       // 지금 나는 소리
   const missing = new Set();
@@ -43,13 +45,13 @@ const Sound = (() => {
   function swap(key, name, level) {
     const cur = chan[key];
     if (cur && cur._name === name) { cur._lv = level; fade(cur, muted ? 0 : level * vol, 1500); return; }
-    if (cur) fade(cur, 0, 1800, () => cur.pause());
+    if (cur) { cur._dead = true; fade(cur, 0, 1200, () => cur.pause()); setTimeout(() => cur.pause(), 1400); }
     chan[key] = null;
     if (!name || missing.has(name)) return;
     const a = make(name, true); a._name = name; a._lv = level;
     chan[key] = a;
     a.muted = muted || vol === 0;
-    a.play().then(() => fade(a, muted ? 0 : level * vol, 2200)).catch(() => {});
+    a.play().then(() => { if (chan[key] === a) fade(a, muted ? 0 : level * vol, 2200); else { clearInterval(a._f); a.pause(); } }).catch(() => {});
   }
   function apply() { ['music', 'amb'].forEach(k => { const a = chan[k]; if (a) { a.muted = muted || vol === 0; fade(a, muted ? 0 : a._lv * vol, 300); } }); }
 
@@ -60,7 +62,7 @@ const Sound = (() => {
       moodName = name;
       if (!started) return;
       const [m, mv, a, av] = MOODS[name];
-      swap('music', m, mv); swap('amb', a, av);
+      swap('music', m, mv); swap('amb', fixedVol ? null : a, av);
     },
     sfx(kind, level = .8) {
       if (!started || muted) return;
