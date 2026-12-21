@@ -65,7 +65,7 @@
     box.classList.remove('ready');
     const finish = () => { clearInterval(typing); typing = null; cs.forEach(c => c.classList.add('on')); box.classList.add('ready'); queueAuto(raw.length); };
     typeText.finish = finish;
-    typing = setInterval(() => { for (let k = 0; k < 2 && n < cs.length; k++) cs[n++].classList.add('on'); if (n >= cs.length) finish(); }, 26);
+    typing = setInterval(() => { for (let k = 0; k < 4 && n < cs.length; k++) cs[n++].classList.add('on'); if (n >= cs.length) finish(); }, 22);
   }
   function queueAuto(len) { clearTimeout(autoTimer); if (auto && (mode === 'text' || mode === 'voice' || mode === 'card')) autoTimer = setTimeout(next, 1500 + len * 55); }
   function clearStage() {
@@ -122,6 +122,7 @@
       cardEl.hidden = false; cardEl.className = k === 'i' ? 'intro' : 'bridge'; cardEl.style.animation = 'none'; void cardEl.offsetWidth; cardEl.style.animation = '';
       cardEl.innerHTML = k === 'i' ? `<dl>${x[1].map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><small>눌러서 계속</small>` : `<p>${esc(x[1])}</p>`;
       queueAuto(k === 'i' ? 160 : x[1].length + 20);
+      if (k === 'b') { const at = S.i; setTimeout(() => { if (mode === 'card' && S.i === at && cardEl.className === 'bridge') next(); }, 1700); }   // 한 줄 안내는 누르지 않아도 넘어간다
     } else if (k === 'n') {
       mode = 'card'; box.classList.add('hide'); app.dataset.dim = '1';
       cardEl.className = '';
