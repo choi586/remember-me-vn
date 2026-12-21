@@ -8,7 +8,7 @@
   const ALL = [...CHAPTERS, { id: 'end', no: '맺는 글', title: '옮긴이의 말', beats: [
     ['bg', 'end', { fx: 'dust', mood: 'end', pan: 'in' }], ...ENDING.lines.map(l => [l[0], l[1], l[2], '옮긴이의 말']), ['final']] }];
 
-  const S = Object.assign({ ch: 0, i: 0, flags: { stay: 0, ask: 0, away: 0 }, hubs: {}, done: [], fs: 20, vol: .7, mute: false, memo: '', started: false },
+  const S = Object.assign({ ch: 0, i: 0, flags: { stay: 0, ask: 0, away: 0 }, hubs: {}, took: {}, done: [], fs: 20, vol: .7, mute: false, memo: '', started: false },
     (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch (e) { return {}; } })());
   const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} };
 
@@ -70,7 +70,7 @@
   function queueAuto(len) { clearTimeout(autoTimer); if (auto && (mode === 'text' || mode === 'voice' || mode === 'card')) autoTimer = setTimeout(next, 1500 + len * 55); }
   function clearStage() {
     clearTimeout(autoTimer);
-    voiceEl.hidden = cardEl.hidden = choiceEl.hidden = listenEl.hidden = true;
+    voiceEl.hidden = cardEl.hidden = choiceEl.hidden = listenEl.hidden = true; if (typeof actEl !== 'undefined') actEl.hidden = true;
     box.classList.remove('hide', 'quote', 'said'); app.dataset.dim = '';
   }
 
@@ -86,8 +86,11 @@
       if (k === 'hub') {
         const seen = S.hubs[x[1]] || [];
         const left = x[3].filter(o => !seen.includes(o[1]));
-        if (!left.length) { S.i++; continue; }
-        return showChoice(x[2], left.map(o => [o[0], o[1], {}]), o => { (S.hubs[x[1]] = S.hubs[x[1]] || []).push(o[1]); }, seen.length ? `남은 이야기 ${left.length}` : '');
+        const lim = (x[4] && x[4].pick) || x[3].length;
+        if (!left.length || seen.length >= lim) { S.i++; continue; }
+        const more = lim - seen.length;
+        return showChoice(x[2], left.map(o => [o[0], o[1], {}]), o => { (S.hubs[x[1]] = S.hubs[x[1]] || []).push(o[1]); },
+          lim < x[3].length ? `${x[3].length}개 가운데 ${more}개만 고를 수 있습니다` : (seen.length ? `남은 것 ${left.length}` : ''));
       }
       break;
     }
@@ -123,6 +126,14 @@
       showChoice(x[1], x[2], o => { for (const f in (o[2] || {})) S.flags[f] = (S.flags[f] || 0) + o[2][f]; });
     } else if (k === 'h') {
       showListen(x);
+    } else if (k === 'tap') {
+      showTap(x);
+    } else if (k === 'follow') {
+      showFollow(x);
+    } else if (k === 'wipe') { showWipe(x);
+    } else if (k === 'light') { showLight(x);
+    } else if (k === 'tune') { showTune(x);
+    } else if (k === 'string') { showString(x);
     } else if (k === 'end') {
       endChapter();
     } else if (k === 'final') {
@@ -143,6 +154,7 @@
     choiceEl.querySelectorAll('button').forEach(btn => btn.onclick = e => {
       e.stopPropagation();
       const o = opts[+btn.dataset.n]; onPick(o); Sound.sfx('pick');
+      const id = ALL[S.ch].id; (S.took[id] = S.took[id] || []).includes(o[1]) || S.took[id].push(o[1]);
       log.push({ who: '고른 것', txt: o[0], q: false });
       S.i = labels[o[1]]; run();
     });
@@ -156,7 +168,7 @@
     $('listenPrompt').textContent = x[1];
     const wrap = $('listenLines'); wrap.innerHTML = x[2].map(l => `<p>${esc(l)}</p>`).join('');
     const ps = wrap.querySelectorAll('p'), btn = $('listenBtn'), bar = btn.querySelector('i'), lab = btn.querySelector('span');
-    lab.textContent = '꾹 누르기'; bar.style.width = '0';
+    lab.textContent = x[3] || '꾹 누르기'; bar.style.width = '0';
     let prog = 0, held = false, done = false, t0 = 0, raf = 0;
     const need = 1600 * x[2].length;
     const loop = now => {
@@ -181,12 +193,138 @@
     t0 = performance.now(); raf = requestAnimationFrame(loop);
   }
 
+  /* ── 장면에 맞는 동작 ──
+     ['tap', 안내, [글 ...], 단추 글, 소리, {ui}]  ui: camera(셔터) | drum(북) | 없으면 소리로 고른다
+     ['follow', 안내, [글 ...], 따라가는 이, 앞서가는 이]  아이를 끌어 따라간다 */
+  const actEl = document.createElement('div'); actEl.id = 'act'; actEl.hidden = true; $('play').appendChild(actEl);
+  function actDone(x) { x[2].forEach(l => log.push({ who: '', txt: l, q: true })); }
+  function actLeave() { actEl.hidden = true; actEl.innerHTML = ''; actEl.className = ''; showListen.key = null; S.i++; run(); }
+  function showTap(x) {
+    const ui = (x[5] && x[5].ui) || (x[4] === 'shutter' ? 'camera' : x[4] === 'drum' ? 'drum' : 'plain');
+    const jam = !!(x[5] && x[5].jam);
+    mode = 'listen'; clearStage(); box.classList.add('hide'); app.dataset.dim = ui === 'camera' ? '' : '1';
+    actEl.hidden = false; actEl.className = ui;
+    actEl.innerHTML = `${ui === 'camera' ? '<div class="finder"><i></i><i></i><i></i><i></i><b></b></div>' : ''}
+      <p class="actPrompt">${esc(x[1])}</p>
+      <div class="actLines">${x[2].map(l => `<p>${esc(l)}</p>`).join('')}</div>
+      <button class="actBtn" aria-label="${esc(x[3] || '')}"><span>${ui === 'plain' ? esc(x[3] || '') : ''}</span></button>
+      <p class="actLabel">${ui === 'plain' ? '' : esc(x[3] || '')}</p>`;
+    const ps = actEl.querySelectorAll('.actLines p'), btn = actEl.querySelector('.actBtn'), lab = actEl.querySelector('.actLabel');
+    let n = 0;
+    const down = ev => { if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      if (n >= ps.length) return actLeave();
+      ps.forEach(p => p.classList.remove('now')); ps[n].classList.add('on', 'now'); n++;
+      btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
+      if (ui === 'camera' && !jam) effect('flash', 'shutter'); else if (ui === 'camera') { Sound.sfx('thud', .4); actEl.classList.remove('jam'); void actEl.offsetWidth; actEl.classList.add('jam'); }
+      else effect('shake', x[4] || 'drum');
+      if (n >= ps.length) { actDone(x); setTimeout(() => { actEl.classList.add('done'); (ui === 'plain' ? btn.querySelector('span') : lab).textContent = '계속'; }, 500); }
+    };
+    btn.onpointerdown = down; showListen.key = { down, up() {} };
+  }
+  function showFollow(x) {
+    mode = 'listen'; clearStage(); box.classList.add('hide'); app.dataset.dim = '';
+    actEl.hidden = false; actEl.className = 'follow';
+    actEl.innerHTML = `<p class="actPrompt">${esc(x[1])}</p>
+      <div class="actLines">${x[2].map(l => `<p>${esc(l)}</p>`).join('')}</div>
+      <div class="road"><i class="lead" title="${esc(x[4] || '')}"></i><i class="me" title="${esc(x[3] || '')}"></i><span class="hand">끌어서 따라간다</span></div>
+      <button class="actBtn go" hidden><span>계속</span></button>`;
+    const ps = actEl.querySelectorAll('.actLines p'), road = actEl.querySelector('.road'), me = road.querySelector('.me'), lead = road.querySelector('.lead'), go = actEl.querySelector('.go');
+    let prog = 0, drag = false, fin = false;
+    const draw = () => {
+      me.style.left = (6 + prog * 62) + '%'; lead.style.left = (30 + prog * 62) + '%';
+      ps.forEach((p, n) => { const on = prog >= (n + 1) / ps.length - .001; if (on && !p.classList.contains('on')) Sound.sfx('thud', .25); p.classList.toggle('on', on); });
+      const lit = [...ps].filter(p => p.classList.contains('on')); ps.forEach(p => p.classList.toggle('now', p === lit[lit.length - 1]));
+      if (prog >= 1 && !fin) { fin = true; actDone(x); road.classList.add('done'); go.hidden = false; }
+    };
+    const at = ev => { const r = road.getBoundingClientRect(); const t = Math.max(0, Math.min(1, ((ev.clientX - r.left) / r.width - .06) / .62)); if (t > prog) { prog = Math.min(t, prog + .12); draw(); } };
+    road.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); drag = true; road.classList.add('drag'); try { road.setPointerCapture(ev.pointerId); } catch (err) {} at(ev); };
+    road.onpointermove = ev => { if (drag) at(ev); };
+    road.onpointerup = road.onpointercancel = () => { drag = false; };
+    go.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); actLeave(); };
+    showListen.key = { down() { if (fin) return actLeave(); prog = Math.min(1, prog + 1 / (ps.length * 2)); draw(); }, up() {} };   // 글쇠로도 따라갈 수 있다
+    draw();
+  }
+
+  /* ── 그 밖의 동작 ── 모두 [종류, 안내, [글 ...]]
+     wipe: 문질러 닦아 그림과 글을 드러낸다 / light: 어둠 속에서 빛을 움직여 찾는다
+     tune: 흐린 글을 밀어서 또렷하게 맞춘다 / string: 산신 줄을 튕긴다 */
+  function actOpen(cls, x, inner, hint) {
+    mode = 'listen'; clearStage(); box.classList.add('hide'); app.dataset.dim = '';
+    actEl.hidden = false; actEl.className = cls;
+    actEl.innerHTML = `${inner.top || ''}<p class="actPrompt">${esc(x[1])}</p>
+      <div class="actLines">${x[2].map(l => `<p>${esc(l)}</p>`).join('')}</div>${inner.mid || ''}
+      <p class="actHint">${esc(hint)}</p><button class="actBtn go" hidden><span>계속</span></button>`;
+    const ps = [...actEl.querySelectorAll('.actLines p')], go = actEl.querySelector('.go'); let n = 0, fin = false;
+    go.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); actLeave(); };
+    const api = { ps, get n() { return n; }, get fin() { return fin; },
+      show(k) { while (n < Math.min(k, ps.length)) { ps.forEach(p => p.classList.remove('now')); ps[n].classList.add('on', 'now'); n++; }
+        if (n >= ps.length && !fin) { fin = true; actDone(x); actEl.classList.add('done'); go.hidden = false; actEl.querySelector('.actHint').hidden = true; if (api.onfin) api.onfin(); } } };
+    showListen.key = { down() { fin ? actLeave() : (api.step ? api.step() : api.show(n + 1)); }, up() {} };
+    return api;
+  }
+  function showWipe(x) {
+    const a = actOpen('wipe', x, { top: '<canvas class="fog"></canvas>' }, '문질러 닦는다');
+    const cv = actEl.querySelector('.fog'), r = actEl.getBoundingClientRect(), c = cv.getContext('2d');
+    cv.width = r.width; cv.height = r.height; c.fillStyle = 'rgba(8,12,24,.96)'; c.fillRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(239,230,210,${Math.random() * .05})`; c.fillRect(Math.random() * cv.width, Math.random() * cv.height, 2, 2); }
+    c.globalCompositeOperation = 'destination-out';
+    const GX = 8, GY = 6, hit = new Set(); let down = false, last = null;
+    const rub = ev => { const b = cv.getBoundingClientRect(), px = ev.clientX - b.left, py = ev.clientY - b.top, R = Math.max(38, b.width * .07);
+      c.lineWidth = R * 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(last ? last[0] : px, last ? last[1] : py); c.lineTo(px + .1, py); c.stroke(); const from = last || [px, py]; last = [px, py];
+      for (let t = 0; t <= 1; t += .1) hit.add(Math.floor((from[0] + (px - from[0]) * t) / b.width * GX) + ',' + Math.floor((from[1] + (py - from[1]) * t) / b.height * GY));
+      a.show(Math.floor(hit.size / (GX * GY * .3) * a.ps.length + .001)); };
+    cv.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); down = true; last = null; try { cv.setPointerCapture(ev.pointerId); } catch (err) {} rub(ev); };
+    cv.onpointermove = ev => { if (down) rub(ev); }; cv.onpointerup = cv.onpointercancel = () => { down = false; last = null; };
+    a.onfin = () => cv.classList.add('gone');
+  }
+  function showLight(x) {
+    const spots = x[2].map((l, i) => [18 + 64 * ((i * .62 + .13) % 1), 16 + 34 * ((i * .41 + .3) % 1)]);
+    const a = actOpen('light', x, { top: `<div class="dark"></div>${spots.map(s => `<i class="spot" style="left:${s[0]}%;top:${s[1]}%"></i>`).join('')}` }, '빛을 움직여 찾는다');
+    const dark = actEl.querySelector('.dark'), dots = [...actEl.querySelectorAll('.spot')]; let found = 0;
+    const move = ev => { const b = actEl.getBoundingClientRect(), px = ev.clientX - b.left, py = ev.clientY - b.top, R = Math.max(90, b.width * .13);
+      dark.style.background = `radial-gradient(circle ${R}px at ${px}px ${py}px,transparent 0,transparent 45%,rgba(4,7,15,.97) 100%)`;
+      dots.forEach((d, i) => { if (d.classList.contains('found')) return; const dx = px - b.width * spots[i][0] / 100, dy = py - b.height * spots[i][1] / 100;
+        if (dx * dx + dy * dy < R * R * .36) { d.classList.add('found'); Sound.sfx('pick', .3); a.show(++found); } }); };
+    dark.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); try { dark.setPointerCapture(ev.pointerId); } catch (err) {} move(ev); };
+    dark.onpointermove = move;
+    a.step = () => { const d = dots.find(q => !q.classList.contains('found')); if (d) { d.classList.add('found'); a.show(++found); } };
+    a.onfin = () => dark.classList.add('gone');
+  }
+  function showTune(x) {
+    const a = actOpen('tune', x, { mid: '<div class="dial"><b></b><i></i></div>' }, '밀어서 또렷하게 맞춘다');
+    const dial = actEl.querySelector('.dial'), knob = dial.querySelector('i'), mark = dial.querySelector('b');
+    let target = 0, pos = .5, t0 = 0, down = false;
+    const aim = () => { if (a.fin) return; target = .12 + .76 * ((a.n * .37 + .71) % 1); if (Math.abs(target - pos) < .2) target = (target + .45) % .88 + .06;
+      a.ps.forEach((p, i) => { if (i === a.n) p.classList.add('on', 'now', 'fuzzy'); }); paint(); };
+    const paint = () => { knob.style.left = pos * 100 + '%'; const d = Math.abs(pos - target), p = a.ps[a.n]; if (!p || a.fin) return;
+      p.style.filter = `blur(${Math.min(14, d * 46)}px)`; p.style.letterSpacing = Math.min(.5, d * 1.4) + 'em'; mark.style.opacity = d < .12 ? 1 - d * 8 : 0; mark.style.left = target * 100 + '%';
+      if (d < .035) { if (!t0) t0 = setTimeout(lock, 320); } else { clearTimeout(t0); t0 = 0; } };
+    const lock = () => { t0 = 0; const p = a.ps[a.n]; if (!p) return; p.style.filter = p.style.letterSpacing = ''; p.classList.remove('fuzzy'); Sound.sfx('pick', .35);
+      a.ps.forEach(q => q.classList.remove('now')); a.show(a.n + 1); aim(); };
+    const at = ev => { const b = dial.getBoundingClientRect(); pos = Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width)); paint(); };
+    dial.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); down = true; try { dial.setPointerCapture(ev.pointerId); } catch (err) {} at(ev); };
+    dial.onpointermove = ev => { if (down) at(ev); }; dial.onpointerup = dial.onpointercancel = () => { down = false; };
+    a.step = lock; a.show = (orig => k => { orig(k); })(a.show); aim();
+  }
+  function showString(x) {
+    const a = actOpen('string', x, { mid: '<div class="strings"><i></i><i></i><i></i></div>' }, '줄을 튕긴다');
+    const pad = actEl.querySelector('.strings'), ss = [...pad.querySelectorAll('i')]; let ly = null, lt = 0;
+    const pluck = s => { const now = Date.now(); if (now - lt < 220) return; lt = now; s.classList.remove('hit'); void s.offsetWidth; s.classList.add('hit'); Sound.sfx('pick', .7); a.show(a.n + 1); };
+    const move = ev => { const y = ev.clientY; if (ly !== null) ss.forEach(s => { const b = s.getBoundingClientRect(), sy = b.top + b.height / 2; if ((ly - sy) * (y - sy) < 0) pluck(s); }); ly = y; };
+    pad.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); try { pad.setPointerCapture(ev.pointerId); } catch (err) {} ly = null;
+      const near = ss.map(s => { const b = s.getBoundingClientRect(); return [Math.abs(ev.clientY - b.top - b.height / 2), s]; }).sort((p, q) => p[0] - q[0])[0]; if (near[0] < 16) pluck(near[1]); ly = ev.clientY; };
+    pad.onpointermove = ev => { if (ev.buttons || ev.pointerType === 'touch') move(ev); }; pad.onpointerup = pad.onpointercancel = () => { ly = null; };
+    a.step = () => pluck(ss[a.n % 3]);
+  }
+
   /* ── 한 편의 끝 ── */
   function endChapter() {
     mode = 'idle'; clearStage(); box.classList.add('hide');
     const ch = ALL[S.ch];
     if (!S.done.includes(ch.id)) S.done.push(ch.id);
-    const nextCh = ALL[S.ch + 1];
+    const nextCh = ALL[S.ch + 1], here = S.ch;
+    const opts = ch.beats.filter(b => b[0] === 'c' || b[0] === 'hub').flatMap(b => (b[0] === 'c' ? b[2] : b[3]).map(o => o[1]));
+    const took = S.took[ch.id] || []; const missed = opts.filter(o => !took.includes(o)).length;
     S.ch++; S.i = 0; save();
     Sound.sfx('bell', .5);
     open(`
@@ -195,6 +333,7 @@
       ${ch.q ? `<p class="endmsg">${esc(ch.q)}</p>` : ''}
       <div class="btns">
         <button class="btn primary" data-act="next">${nextCh.id === 'end' ? '맺는 글' : esc(nextCh.no) + ' — ' + esc(nextCh.title)}</button>
+        ${missed ? `<button class="btn" data-ch="${here}">다른 갈래로 다시 (${missed})</button>` : ''}
         <button class="btn" data-act="chapters">목소리 고르기</button>
       </div>`);
   }
@@ -211,7 +350,7 @@
       <p class="endmsg">${esc(ENDING.last)}</p>
       <label class="fine" for="memo">떠오르는 사람이 있으면 적어 두세요. 이 기기에만 남습니다.</label>
       <input id="memo" class="field" maxlength="60" value="${esc(S.memo || '').replace(/"/g, '&quot;')}" autocomplete="off">
-      <p class="fine">${esc(BOOK.credit)} · 『${esc(BOOK.title)}: ${esc(BOOK.sub)}』<br>글은 모두 책에서 그대로 옮겼습니다.<br>BGM: 「三線と夕凪のビーチハンモック」 フリーBGMライブラリ · フリーBGM Harmonia(https://harmonia-musica.com/) · 甘茶の音楽工房 / 효과음: 効果音ラボ · アルスパーク</p>
+      <p class="fine">${esc(BOOK.credit)} · 『${esc(BOOK.title)}: ${esc(BOOK.sub)}』<br>글은 모두 책에서 그대로 옮겼습니다.<br>BGM: 「三線と夕凪のビーチハンモック」 フリーBGMライブラリ · フリーBGM Harmonia(https://harmonia-musica.com/) · 伊藤ケイスケ(OpenTracks) · 甘茶の音楽工房 / 효과음: 効果音ラボ · アルスパーク</p>
       <div class="btns">
         <button class="btn primary" data-act="chapters">목소리 다시 듣기</button>
         <button class="btn" data-act="reset">처음부터</button>
@@ -232,7 +371,7 @@
         <button class="btn" data-act="chapters">목소리 고르기</button>
         <button class="btn" data-act="toTitle">첫 화면</button>
       </div>
-      <p class="fine" style="margin-top:14px">BGM: 「三線と夕凪のビーチハンモック」 フリーBGMライブラリ · フリーBGM Harmonia(https://harmonia-musica.com/) · 甘茶の音楽工房<br>효과음: 効果音ラボ · アルスパーク</p>`);
+      <p class="fine" style="margin-top:14px">BGM: 「三線と夕凪のビーチハンモック」 フリーBGMライブラリ · フリーBGM Harmonia(https://harmonia-musica.com/) · 伊藤ケイスケ(OpenTracks) · 甘茶の音楽工房<br>효과음: 効果音ラボ · アルスパーク</p>`);
     $('rFs').oninput = e => { S.fs = +e.target.value; applyPrefs(); save(); };
     $('rVol').oninput = e => { S.vol = +e.target.value; applyPrefs(); save(); };
   }
@@ -249,7 +388,7 @@
 
   /* ── 시작 ── */
   function start(ch, i = 0) {
-    Sound.init(); close();
+    Sound.init(); Sound.chapter(ALL[ch].id); close();
     S.ch = ch; S.i = i; S.started = true;
     if (i === 0 && ALL[ch].id !== 'end') { /* 같은 편을 다시 읽을 때 분기 기록을 비운다 */
       ALL[ch].beats.forEach(b => { if (b[0] === 'hub') delete S.hubs[b[1]]; });
@@ -262,7 +401,7 @@
     for (let k = i; k >= 0; k--) if (ALL[ch].beats[k] && ALL[ch].beats[k][0] === 'bg') { setBg(ALL[ch].beats[k][1], ALL[ch].beats[k][2]); break; }
     run();
   }
-  function toTitle() { close(); screen('title'); mode = 'idle'; setBg('title', { fx: 'dust', mood: 'title', pan: 'in' }); $('btnContinue').hidden = !S.started; }
+  function toTitle() { Sound.chapter('');close(); screen('title'); mode = 'idle'; setBg('title', { fx: 'dust', mood: 'title', pan: 'in' }); $('btnContinue').hidden = !S.started; }
   function chapters() {
     close(); screen('chapters'); mode = 'idle';
     $('chapterList').innerHTML = ALL.map((c, n) => `<li><button data-ch="${n}"><span class="n">${esc(c.no)}</span><span>${esc(c.title)}${c.about ? `<small>${esc(c.about)}</small>` : ''}</span><span class="d">${S.done.includes(c.id) ? '읽음' : ''}</span></button></li>`).join('');
@@ -285,7 +424,7 @@
   $('btnLog').onclick = e => { e.stopPropagation(); showLog(); };
   $('btnAuto').onclick = e => { e.stopPropagation(); auto = !auto; $('btnAuto').classList.toggle('on', auto); if (auto && !typing) queueAuto(20); else clearTimeout(autoTimer); };
   $('btnSound').onclick = e => { e.stopPropagation(); S.mute = !S.mute; applyPrefs(); save(); };
-  $('play').addEventListener('click', e => { if (e.target.closest('#hud,#choice,#listen')) return; next(); });
+  $('play').addEventListener('click', e => { if (e.target.closest('#hud,#choice,#listen,#act')) return; next(); });
   overlay.addEventListener('click', e => { if (e.target === overlay && panel.querySelector('[data-act="close"]')) close(); });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;

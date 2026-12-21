@@ -12,11 +12,22 @@ const Sound = (() => {
     forest: ['m_forest', .5, 'a_forest', 0.18],
     sea:    ['m_sanshin2', .45, null, 0],
     wind:   ['m_still', .45, 'a_wind', 0.23],
-    feast:  ['m_feast', .55, null, 0],
+    feast:  ['m_eisa', .55, null, 0],
     dread:  ['m_dark', .65, null, 0],
     still:  ['m_still', .5, null, 0],
     end:    ['m_sanshin', .6, null, 0],
   };
+  // 편마다 바꿔 까는 곡: 편 id → 분위기 → 음악
+  const BY_CH = {
+    c1: { street: 'm_chimu', dusk: 'm_chimu', sea: 'm_chimu' },
+    c2: { street: 'm_nuchi', dusk: 'm_nuchi' },
+    c3: { street: 'm_kamaze', dusk: 'm_kamaze' },
+    c4: { street: 'm_kamaze', dusk: 'm_kamaze' },
+    c5: { street: 'm_nuchi', dusk: 'm_nuchi', sea: 'm_nuchi' },
+    c6: { street: 'm_chimu', dusk: 'm_nami', sea: 'm_nami' },
+    c7: { street: 'm_irabu', sea: 'm_irabu', dusk: 'm_irabu' },
+  };
+  let chId = '';
   const SFX = { shutter: 's_shutter', drum: 's_taiko', crash: 's_crash', engine: 's_engine', splash: 's_splash',
     bell: 's_bell', pick: 's_sanshin', choice: 's_sanshin', thud: 's_thud', cry: 's_scream' };
 
@@ -66,11 +77,13 @@ const Sound = (() => {
 
   return {
     init() { started = true; if (moodName) { const n = moodName; moodName = ''; this.mood(n); } },
+    chapter(id) { if (id !== chId) { chId = id; moodName = ''; } },
     mood(name) {
       if (!MOODS[name] || name === moodName) return;
       moodName = name;
       if (!started) return;
-      const [m, mv, a, av] = MOODS[name];
+      let [m, mv, a, av] = MOODS[name];
+      m = (BY_CH[chId] || {})[name] || m;
       swap('music', m, mv); swap('amb', fixedVol ? null : a, av);
     },
     sfx(kind, level = .8) {

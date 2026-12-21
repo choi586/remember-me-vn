@@ -46,3 +46,12 @@ BGM：甘茶の音楽工房 https://amachamusic.chagasi.com/ ／ こんとどぅ
 - m_title.mp3(ムセキノオト 「Nostalgic Sights」)는 뺐다. 출처 표기 의무도 같이 없어졌다.
 - m_sanshin.mp3 | 三線と夕凪のビーチハンモック | フリーBGMライブラリ(AI 작곡, Suno) | https://bgm.kurashi-dougu-memo.com/tracks/sanshin-to-yuunagi-no-beach-hammock | 사이트 이용규약(상업 이용 가능, 표기 임의, 음원 단독 재배포·Content ID 등록 금지) | 표기 임의 | 3:29 — 사용자가 직접 고른 곡. 첫 화면·거리·해 질 녘·맺음에 쓴다.
 - m_sanshin2.mp3 | Serenade of Okinawa | フリーBGM Harmonia | https://harmonia-musica.com/serenade-of-okinawa/ | 사이트 이용규약 https://harmonia-musica.com/terms-of-use/ (출처 표기 필수. 개인은 상업 이용 가능, 법인의 상업 이용은 Audiostock 구매 필요. Content ID 등록 금지) | **표기 필수** | 2:23 — 거리·바다 장면에 쓴다. m_street.mp3(こんとどぅふぇ)는 이제 쓰지 않는다.
+
+## 더한 것 (사용자가 직접 받아 준 곡, 2026-12-21)
+모두 伊藤ケイスケ 작곡, OpenTracks(옛 DOVA-SYNDROME) https://opentracks.com/license 의 이용규약에 따른다. 표기는 의무가 아닌 것으로 알고 있으나 화면에 적었다.
+- m_chimu.mp3 | ちむじゅらさん | https://opentracks.com/bgm/detail/14942 — 첫째·여섯째 편
+- m_kamaze.mp3 | かまぜー | https://opentracks.com/bgm/detail/15117 — 셋째·넷째 편
+- m_nami.mp3 | なみ | https://opentracks.com/bgm/detail/16135 — 여섯째 편 바다
+- m_eisa.mp3 | 琉球踊 | https://opentracks.com/bgm/detail/14077 — 일곱째 편 잔치 (m_feast.mp3 甘茶 「花祭り」는 뺐다)
+- m_nuchi.mp3 | ぬちどぅたから | https://opentracks.com/bgm/detail/14215 — 둘째·다섯째 편 (3:05로 자름)
+- m_irabu.mp3 | イラブチャー | https://opentracks.com/bgm/detail/14363 — 일곱째 편 바다·거리

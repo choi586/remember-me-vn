@@ -12,7 +12,7 @@ def texts(b):
     if k=='q': return [b[1]]
     if k=='s': return [b[2]]
     if k=='v': return b[1].split('\n') if norm(b[1]) else []
-    if k=='h': return b[2]
+    if k in ('h','tap','follow','wipe','light','tune','string'): return b[2]
     return []
 bad=0
 for k in sys.argv[1:] or sorted(R):

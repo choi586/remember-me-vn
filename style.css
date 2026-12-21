@@ -227,3 +227,82 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 button,#box,#card{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html{-webkit-text-size-adjust:100%}
+
+/* ── 장면 동작: 셔터, 북, 따라가기 ── */
+#act{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;
+  padding:70px 6vw calc(34px + env(safe-area-inset-bottom));text-align:center}
+.actPrompt{font-size:calc(17px * var(--k,1));color:var(--dim);letter-spacing:.06em;text-shadow:0 0 14px #000,0 0 4px #000}
+.actLines{display:flex;flex-direction:column;gap:8px;justify-content:flex-end;min-height:7.5em;max-width:28em}
+.actLines p{font-size:calc(clamp(17px,2.2vw,22px) * var(--k,1));line-height:1.6;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s;
+  text-wrap:balance;text-shadow:0 0 16px #000,0 0 5px #000;display:none}
+.actLines p.on{opacity:.55;transform:none;display:block}
+.actLines p.now,.follow .actLines p.on:last-of-type,.done .actLines p.on{opacity:1}
+.actLines p.on:not(.now){font-size:.9em}
+.follow .actLines p.on,.done .actLines p.on{font-size:1em}
+.actBtn{position:relative;flex:none;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.actLabel{font-size:calc(14px * var(--k,1));letter-spacing:.14em;color:var(--paper);font-family:var(--sans);text-shadow:0 0 10px #000}
+#act.plain .actBtn{min-width:210px;min-height:58px;border-radius:40px;border:1px solid var(--paper);font-size:17px;background:rgba(10,15,29,.8)}
+/* 셔터 */
+#act.camera .actBtn{width:78px;height:78px;border-radius:50%;background:var(--paper);border:5px solid var(--ink2);box-shadow:0 0 0 3px var(--paper),0 6px 24px rgba(0,0,0,.6)}
+#act.camera .actBtn.hit{animation:press .25s ease-out}
+@keyframes press{40%{transform:scale(.86)}}
+#act.camera.jam .actBtn{animation:jam .35s linear}
+@keyframes jam{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.finder{position:absolute;inset:11% 8% 46%;pointer-events:none}
+.finder i{position:absolute;width:34px;height:34px;border:2px solid var(--paper);opacity:.9}
+.finder i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.finder i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.finder i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.finder i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.finder b{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border:1.5px solid var(--red);border-radius:50%}
+/* 북 */
+#act.drum .actBtn{width:128px;height:128px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#f5eedc 0 56%,#d9cdb0 57% 62%,var(--red) 63% 100%);
+  box-shadow:0 8px 0 #7d2414,0 16px 30px rgba(0,0,0,.6)}
+#act.drum .actBtn.hit{animation:drum .28s ease-out}
+@keyframes drum{30%{transform:translateY(6px) scale(.95);box-shadow:0 2px 0 #7d2414,0 6px 16px rgba(0,0,0,.6)}}
+#act.drum .actBtn::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--paper);opacity:0}
+#act.drum .actBtn.hit::after{animation:ring .6s ease-out}
+@keyframes ring{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+/* 따라가기 */
+.road{position:relative;width:min(92vw,720px);height:120px;touch-action:none;cursor:grab;border-bottom:2px solid rgba(239,230,210,.45)}
+.road i{position:absolute;bottom:0;transform:translateX(-50%);background:var(--ink2);border-radius:46% 46% 8% 8% / 30% 30% 4% 4%;
+  box-shadow:0 0 0 2px var(--paper);transition:left .35s ease-out}
+.road i::before{content:"";position:absolute;left:50%;top:-30%;width:62%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:var(--ink2);box-shadow:0 0 0 2px var(--paper)}
+.road .lead{width:34px;height:84px;background:var(--blue)} .road .lead::before{background:var(--blue)}
+.road .me{width:22px;height:40px;background:var(--ochre)} .road .me::before{background:var(--ochre)}
+.road .hand{position:absolute;left:6%;top:6px;font-size:13px;font-family:var(--sans);color:var(--paper);letter-spacing:.08em;white-space:nowrap;
+  animation:nudge 1.4s ease-in-out infinite;text-shadow:0 0 8px #000}
+.road .hand::after{content:" →"} .road.drag .hand,.road.done .hand{display:none}
+@keyframes nudge{50%{transform:translateX(14px)}}
+#act.follow .actBtn{min-width:180px;min-height:52px;border-radius:40px;border:1px solid var(--paper);background:rgba(10,15,29,.85);font-size:16px}
+@media (orientation:portrait) and (max-width:900px){ .finder{inset:9% 6% 52%} #act{padding-bottom:calc(28px + env(safe-area-inset-bottom))} }
+@media (orientation:landscape) and (max-height:520px){ #act{gap:6px;padding-top:50px} .actLines{min-height:4.5em} #act.drum .actBtn{width:84px;height:84px} #act.camera .actBtn{width:60px;height:60px} .road{height:76px} .road .lead{height:56px} }
+
+/* ── 닦기·빛·맞추기·줄 ── */
+.actHint{font-size:calc(13px * var(--k,1));font-family:var(--sans);letter-spacing:.12em;color:var(--paper);opacity:.8;text-shadow:0 0 8px #000;animation:nudge 1.6s ease-in-out infinite;position:relative;z-index:2;pointer-events:none}
+#act .actPrompt,#act .actLines{position:relative;z-index:2;pointer-events:none}
+#act .actBtn.go{position:relative;z-index:3;min-width:180px;min-height:52px;border-radius:40px;border:1px solid var(--paper);background:rgba(10,15,29,.85);font-size:16px}
+.fog,.dark{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;transition:opacity 1.2s}
+.fog{cursor:grab}.fog.gone,.dark.gone{opacity:0;pointer-events:none}
+.dark{background:rgba(4,7,15,.97);cursor:crosshair}
+.spot{position:absolute;z-index:2;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--ochre);opacity:.35;pointer-events:none;animation:glim 1.8s ease-in-out infinite}
+.spot.found{animation:none;opacity:1;box-shadow:0 0 0 6px rgba(214,160,60,.25),0 0 18px var(--ochre)}
+.done .spot{opacity:0;transition:opacity 1s}
+@keyframes glim{50%{opacity:.75;transform:scale(1.5)}}
+.actLines p.fuzzy{opacity:1;transition:none}
+.dial{position:relative;width:min(84vw,560px);height:56px;touch-action:none;cursor:ew-resize;z-index:2}
+.dial::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:repeating-linear-gradient(90deg,var(--paper) 0 2px,transparent 2px 14px);opacity:.6}
+.dial i{position:absolute;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 4px var(--ink2),0 0 0 6px var(--paper)}
+.dial b{position:absolute;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:2px solid var(--ochre);opacity:0}
+.done .dial,.done .strings{opacity:.35;pointer-events:none}
+.strings{position:relative;width:min(92vw,680px);height:150px;touch-action:none;cursor:pointer;z-index:2;display:flex;flex-direction:column;justify-content:space-evenly}
+.strings i{display:block;height:3px;background:var(--paper);border-radius:2px;box-shadow:0 0 10px rgba(0,0,0,.8)}
+.strings i:nth-child(2){height:2px}.strings i:nth-child(3){height:1.5px}
+.strings i.hit{animation:twang .5s ease-out}
+@keyframes twang{0%{transform:translateY(7px)}20%{transform:translateY(-6px)}40%{transform:translateY(4px)}60%{transform:translateY(-3px)}80%{transform:translateY(1px)}100%{transform:none}}
+@media (orientation:landscape) and (max-height:520px){ .strings{height:84px} .dial{height:40px} }
+
+#act{user-select:none;-webkit-user-select:none}
+#act::before{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(transparent,rgba(8,12,24,.92) 38%);pointer-events:none;z-index:0}
+#act>*{position:relative;z-index:2}
+#act .fog,#act .dark,#act .finder,#act .spot{position:absolute}
+#act .fog,#act .dark{z-index:1}
+#act.follow .actLines p.on:not(.now){display:none}
