@@ -177,7 +177,7 @@
     const ps = wrap.querySelectorAll('p'), btn = $('listenBtn'), bar = btn.querySelector('i'), lab = btn.querySelector('span');
     lab.textContent = x[3] || '꾹 누르기'; bar.style.width = '0';
     let prog = 0, held = false, done = false, t0 = 0, raf = 0;
-    const need = 1600 * x[2].length;
+    const need = 1500;
     const loop = now => {
       if (held && !done) { prog += now - t0; }
       t0 = now;
@@ -205,28 +205,30 @@
      ['follow', 안내, [글 ...], 따라가는 이, 앞서가는 이]  아이를 끌어 따라간다 */
   const actEl = document.createElement('div'); actEl.id = 'act'; actEl.hidden = true; $('play').appendChild(actEl);
   function actDone(x) { x[2].forEach(l => log.push({ who: '', txt: l, q: true })); }
-  function actLeave() { actEl.hidden = true; actEl.innerHTML = ''; actEl.className = ''; showListen.key = null; S.i++; run(); }
-  function showTap(x) {
+  function actLeave() { actEl.onpointerdown = null; actEl.hidden = true; actEl.innerHTML = ''; actEl.className = ''; showListen.key = null; S.i++; run(); }
+  function showTap(x) {   // 한 번 누르면 끝난다
     const ui = (x[5] && x[5].ui) || (x[4] === 'shutter' ? 'camera' : x[4] === 'drum' ? 'drum' : 'plain');
     const jam = !!(x[5] && x[5].jam);
     mode = 'listen'; clearStage(); box.classList.add('hide'); app.dataset.dim = ui === 'camera' ? '' : '1';
     actEl.hidden = false; actEl.className = ui;
-    actEl.innerHTML = `${ui === 'camera' ? '<div class="finder"><i></i><i></i><i></i><i></i><b></b></div>' : ''}
+    actEl.innerHTML = `${ui === 'camera' ? '<div class="finder"><i></i><i></i><i></i><i></i><b></b></div><div class="blade"></div>' : ''}
       <p class="actPrompt">${esc(x[1])}</p>
       <div class="actLines">${x[2].map(l => `<p>${esc(l)}</p>`).join('')}</div>
       <button class="actBtn" aria-label="${esc(x[3] || '')}"><span>${ui === 'plain' ? esc(x[3] || '') : ''}</span></button>
       <p class="actLabel">${ui === 'plain' ? '' : esc(x[3] || '')}</p>`;
     const ps = actEl.querySelectorAll('.actLines p'), btn = actEl.querySelector('.actBtn'), lab = actEl.querySelector('.actLabel');
-    let n = 0;
+    let fired = false, ready = false;
     const down = ev => { if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-      if (n >= ps.length) return actLeave();
-      ps.forEach(p => p.classList.remove('now')); ps[n].classList.add('on', 'now'); n++;
-      btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
-      if (ui === 'camera' && !jam) effect('flash', 'shutter'); else if (ui === 'camera') { Sound.sfx('thud', .4); actEl.classList.remove('jam'); void actEl.offsetWidth; actEl.classList.add('jam'); }
+      if (fired) { if (ready) actLeave(); return; }
+      fired = true; btn.classList.add('hit');
+      if (ui === 'camera' && !jam) { Sound.sfx('shutter'); actEl.classList.add('snap'); setTimeout(() => effect('flash'), 120); setTimeout(() => actEl.classList.add('shot'), 260); }
+      else if (ui === 'camera') { Sound.sfx('thud', .5); actEl.classList.add('jam'); }
       else effect('shake', x[4] || 'drum');
-      if (n >= ps.length) { actDone(x); setTimeout(() => { actEl.classList.add('done'); (ui === 'plain' ? btn.querySelector('span') : lab).textContent = '계속'; }, 500); }
+      setTimeout(() => { ps.forEach(p => p.classList.add('on', 'now')); actDone(x); actEl.classList.add('done'); btn.hidden = true; lab.textContent = '눌러서 계속'; }, ui === 'camera' ? 520 : 200);
+      setTimeout(() => { ready = true; }, 1100);
     };
-    btn.onpointerdown = down; showListen.key = { down, up() {} };
+    btn.onpointerdown = down; actEl.onpointerdown = ev => { if (fired) down(ev); };
+    showListen.key = { down, up() {} };
   }
   function showFollow(x) {
     mode = 'listen'; clearStage(); box.classList.add('hide'); app.dataset.dim = '';
@@ -241,7 +243,7 @@
       me.style.left = (6 + prog * 62) + '%'; lead.style.left = (30 + prog * 62) + '%';
       ps.forEach((p, n) => { const on = prog >= (n + 1) / ps.length - .001; if (on && !p.classList.contains('on')) Sound.sfx('thud', .25); p.classList.toggle('on', on); });
       const lit = [...ps].filter(p => p.classList.contains('on')); ps.forEach(p => p.classList.toggle('now', p === lit[lit.length - 1]));
-      if (prog >= 1 && !fin) { fin = true; actDone(x); road.classList.add('done'); go.hidden = false; }
+      if (prog >= 1 && !fin) { fin = true; actDone(x); road.classList.add('done'); actEl.classList.add('done'); go.hidden = false; setTimeout(() => { actEl.onpointerdown = ev => { ev.preventDefault(); actLeave(); }; }, 900); }
     };
     const at = ev => { const r = road.getBoundingClientRect(); const t = Math.max(0, Math.min(1, ((ev.clientX - r.left) / r.width - .06) / .62)); if (t > prog) { prog = Math.min(t, prog + .12); draw(); } };
     road.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); drag = true; road.classList.add('drag'); try { road.setPointerCapture(ev.pointerId); } catch (err) {} at(ev); };
@@ -264,8 +266,8 @@
     const ps = [...actEl.querySelectorAll('.actLines p')], go = actEl.querySelector('.go'); let n = 0, fin = false;
     go.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); actLeave(); };
     const api = { ps, get n() { return n; }, get fin() { return fin; },
-      show(k) { while (n < Math.min(k, ps.length)) { ps.forEach(p => p.classList.remove('now')); ps[n].classList.add('on', 'now'); n++; }
-        if (n >= ps.length && !fin) { fin = true; actDone(x); actEl.classList.add('done'); go.hidden = false; actEl.querySelector('.actHint').hidden = true; if (api.onfin) api.onfin(); } } };
+      show(k) { if (k >= 1) { ps.forEach(p => p.classList.add('on', 'now')); n = ps.length; }
+        if (n >= ps.length && !fin) { fin = true; actDone(x); actEl.classList.add('done'); go.hidden = false; actEl.querySelector('.actHint').hidden = true; if (api.onfin) api.onfin(); setTimeout(() => { actEl.onpointerdown = ev => { ev.preventDefault(); actLeave(); }; }, 900); } } };
     showListen.key = { down() { fin ? actLeave() : (api.step ? api.step() : api.show(n + 1)); }, up() {} };
     return api;
   }
@@ -279,13 +281,13 @@
     const rub = ev => { const b = cv.getBoundingClientRect(), px = ev.clientX - b.left, py = ev.clientY - b.top, R = Math.max(38, b.width * .07);
       c.lineWidth = R * 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(last ? last[0] : px, last ? last[1] : py); c.lineTo(px + .1, py); c.stroke(); const from = last || [px, py]; last = [px, py];
       for (let t = 0; t <= 1; t += .1) hit.add(Math.floor((from[0] + (px - from[0]) * t) / b.width * GX) + ',' + Math.floor((from[1] + (py - from[1]) * t) / b.height * GY));
-      a.show(Math.floor(hit.size / (GX * GY * .3) * a.ps.length + .001)); };
+      a.show(hit.size >= GX * GY * .22 ? 1 : 0); };
     cv.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); down = true; last = null; try { cv.setPointerCapture(ev.pointerId); } catch (err) {} rub(ev); };
     cv.onpointermove = ev => { if (down) rub(ev); }; cv.onpointerup = cv.onpointercancel = () => { down = false; last = null; };
     a.onfin = () => cv.classList.add('gone');
   }
   function showLight(x) {
-    const spots = x[2].map((l, i) => [18 + 64 * ((i * .62 + .13) % 1), 16 + 34 * ((i * .41 + .3) % 1)]);
+    const spots = [[62, 30]];
     const a = actOpen('light', x, { top: `<div class="dark"></div>${spots.map(s => `<i class="spot" style="left:${s[0]}%;top:${s[1]}%"></i>`).join('')}` }, '빛을 움직여 찾는다');
     const dark = actEl.querySelector('.dark'), dots = [...actEl.querySelectorAll('.spot')]; let found = 0;
     const move = ev => { const b = actEl.getBoundingClientRect(), px = ev.clientX - b.left, py = ev.clientY - b.top, R = Math.max(90, b.width * .13);

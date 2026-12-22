@@ -314,3 +314,17 @@ html{-webkit-text-size-adjust:100%}
 #card.bridge{background:none;box-shadow:none;border:0;text-align:center;color:var(--paper)}
 #card.bridge p{font-family:var(--sans);font-size:calc(15px * var(--k,1));letter-spacing:.1em;word-break:keep-all;text-shadow:0 0 12px #000,0 0 4px #000}
 #card.bridge p::before,#card.bridge p::after{content:"";display:block;width:36px;height:1px;background:var(--paper);opacity:.6;margin:12px auto}
+
+/* 한 번에 끝나는 동작 */
+.actLines p.on.now{font-size:1em;opacity:1}
+#act.follow.done .actLines p.on{display:block}
+#act.done .actLabel{animation:nudge 1.6s ease-in-out infinite;opacity:.8}
+/* 셔터: 막이 닫혔다 열리고, 번쩍, 찍힌 사진 테두리가 남는다 */
+.blade{position:absolute;inset:0;z-index:5;pointer-events:none;background:#000;opacity:0}
+#act.snap .blade{animation:blade .26s linear}
+@keyframes blade{0%{opacity:0;clip-path:inset(50% 0 50% 0)}35%{opacity:1;clip-path:inset(0)}65%{opacity:1;clip-path:inset(0)}100%{opacity:0;clip-path:inset(0)}}
+#act.shot .finder{border:7px solid var(--paper);box-shadow:0 0 0 100vmax rgba(8,12,24,.86),0 10px 30px rgba(0,0,0,.6);transform:rotate(-1.6deg) scale(.97);transition:transform .45s cubic-bezier(.2,1.4,.4,1),box-shadow .3s}
+#act.shot .finder i,#act.shot .finder b{display:none}
+#act.shot::before{display:none}
+#act.jam .finder i{border-color:var(--red)} #act.jam .finder b{background:var(--red)}
+#act.jam .finder{animation:jam .35s linear}
