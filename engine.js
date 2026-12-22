@@ -205,7 +205,7 @@
      ['follow', 안내, [글 ...], 따라가는 이, 앞서가는 이]  아이를 끌어 따라간다 */
   const actEl = document.createElement('div'); actEl.id = 'act'; actEl.hidden = true; $('play').appendChild(actEl);
   function actDone(x) { x[2].forEach(l => log.push({ who: '', txt: l, q: true })); }
-  function actLeave() { actEl.onpointerdown = null; actEl.hidden = true; actEl.innerHTML = ''; actEl.className = ''; showListen.key = null; S.i++; run(); }
+  function actLeave() { actEl.onpointerdown = actEl.onpointermove = actEl.onpointerup = actEl.onpointercancel = null; actEl.hidden = true; actEl.innerHTML = ''; actEl.className = ''; showListen.key = null; S.i++; run(); }
   function showTap(x) {   // 한 번 누르면 끝난다
     const ui = (x[5] && x[5].ui) || (x[4] === 'shutter' ? 'camera' : x[4] === 'drum' ? 'drum' : 'plain');
     const jam = !!(x[5] && x[5].jam);
@@ -230,7 +230,45 @@
     btn.onpointerdown = down; actEl.onpointerdown = ev => { if (fired) down(ev); };
     showListen.key = { down, up() {} };
   }
+  /* 그림에서 따낸 인물이 길을 걷는다: x[5] = {scene, who, path:[[x,y,키] ...]} (그림 크기에 대한 비율) */
+  function showWalk(x) {
+    const o = x[5];
+    mode = 'listen'; clearStage(); box.classList.add('hide'); app.dataset.dim = '';
+    actEl.hidden = false; actEl.className = 'follow walk';
+    actEl.innerHTML = `<div class="fscene"><div class="fworld"><img class="fplate" src="img/${o.scene}.jpg" alt="" draggable="false"><img class="fwho" src="img/${o.who}.webp" alt="" draggable="false"></div></div>
+      <p class="actPrompt">${esc(x[1])}</p>
+      <div class="actLines">${x[2].map(l => `<p>${esc(l)}</p>`).join('')}</div>
+      <p class="actHint">옆으로 끌어서 따라간다 →</p><button class="actBtn go" hidden><span>계속</span></button>`;
+    const ps = actEl.querySelectorAll('.actLines p'), scene = actEl.querySelector('.fscene'), world = actEl.querySelector('.fworld'),
+      plate = actEl.querySelector('.fplate'), who = actEl.querySelector('.fwho'), go = actEl.querySelector('.go'), hint = actEl.querySelector('.actHint');
+    const P = o.path, len = [0]; for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot((P[i][0] - P[i - 1][0]) * 1.79, P[i][1] - P[i - 1][1]));
+    let prog = 0, fin = false, last = null, steps = 0;
+    const draw = () => {
+      const r = scene.getBoundingClientRect(); if (!r.width) return;
+      const ar = (plate.naturalWidth || 1600) / (plate.naturalHeight || 893), sc = Math.max(r.width / ar, r.height), wH = sc, wW = sc * ar;
+      const d = prog * len[len.length - 1]; let i = 1; while (i < P.length - 1 && len[i] < d) i++;
+      const t = (d - len[i - 1]) / (len[i] - len[i - 1] || 1), a = P[i - 1], b = P[i], px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t, h = a[2] + (b[2] - a[2]) * t;
+      const tx = Math.max(r.width - wW, Math.min(0, r.width / 2 - px * wW)), ty = Math.max(r.height - wH, Math.min(0, r.height * .62 - py * wH));
+      world.style.width = wW + 'px'; world.style.height = wH + 'px'; world.style.transform = `translate(${tx}px,${ty}px)`;
+      const sw = Math.sin(steps * Math.PI);   // 뒤뚱뒤뚱
+      who.style.height = h * wH + 'px'; who.style.left = px * wW + 'px'; who.style.top = py * wH + 'px';
+      who.style.transform = `translate(-50%,-94%) translateY(${-Math.abs(sw) * h * wH * .035}px) scaleX(${b[0] < a[0] - .001 ? -1 : 1}) rotate(${sw * 5}deg)`;
+      who.style.opacity = prog > .93 ? Math.max(0, (1 - prog) / .07) : 1;
+      ps.forEach((p, n) => { const on = prog >= (n + 1) / ps.length - .001; if (on && !p.classList.contains('on')) Sound.sfx('thud', .25); p.classList.toggle('on', on); });
+      const lit = [...ps].filter(p => p.classList.contains('on')); ps.forEach(p => p.classList.toggle('now', p === lit[lit.length - 1]));
+      if (prog >= 1 && !fin) { fin = true; actDone(x); actEl.classList.add('done'); go.hidden = false; hint.hidden = true;
+        setTimeout(() => { actEl.onpointerdown = ev => { ev.preventDefault(); actLeave(); }; }, 900); }
+    };
+    const move = dx => { if (fin) return; const w = scene.getBoundingClientRect().width || 400; const add = Math.min(.05, Math.abs(dx) / (w * 2.6)); prog = Math.min(1, prog + add); steps += add * 26; hint.classList.add('off'); draw(); };
+    actEl.onpointerdown = ev => { if (fin) return; ev.preventDefault(); last = ev.clientX; try { actEl.setPointerCapture(ev.pointerId); } catch (err) {} };
+    actEl.onpointermove = ev => { if (last == null || fin) return; move(ev.clientX - last); last = ev.clientX; };
+    actEl.onpointerup = actEl.onpointercancel = () => { last = null; };
+    go.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); actLeave(); };
+    showListen.key = { down() { if (fin) return actLeave(); move(60); }, up() {} };
+    plate.onload = who.onload = draw; addEventListener('resize', draw); draw();
+  }
   function showFollow(x) {
+    if (x[5] && x[5].path) return showWalk(x);
     mode = 'listen'; clearStage(); box.classList.add('hide'); app.dataset.dim = '';
     actEl.hidden = false; actEl.className = 'follow';
     actEl.innerHTML = `<p class="actPrompt">${esc(x[1])}</p>

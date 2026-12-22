@@ -328,3 +328,18 @@ html{-webkit-text-size-adjust:100%}
 #act.shot::before{display:none}
 #act.jam .finder i{border-color:var(--red)} #act.jam .finder b{background:var(--red)}
 #act.jam .finder{animation:jam .35s linear}
+
+/* 따라가기: 그림에서 따낸 인물이 길을 걷고, 화면이 따라 움직인다 */
+#act.walk{touch-action:none;cursor:grab}
+#act.walk::before{display:none}
+#act.walk .fscene{position:absolute;inset:0;overflow:hidden;z-index:0;background:var(--ink2);pointer-events:none}
+#act.walk .fscene::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(transparent,rgba(8,12,24,.9) 62%)}
+.fworld{position:absolute;left:0;top:0;will-change:transform}
+.fplate{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.fwho{position:absolute;width:auto;transform-origin:50% 100%;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 3px 2px rgba(8,12,24,.45))}
+#act.walk .actHint{font-family:var(--sans);font-size:13px;letter-spacing:.08em;color:var(--paper);animation:nudge 1.6s ease-in-out infinite}
+#act.walk .actHint.off{visibility:hidden;animation:none}
+@media (orientation:portrait) and (max-width:900px){
+  #act.walk .fscene{inset:0 0 auto 0;height:64%}
+  #act.walk .fscene::after{height:30%;background:linear-gradient(transparent,var(--ink2))}
+}
